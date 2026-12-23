@@ -175,6 +175,8 @@ const pasoReal=p=>p<PASOS?p:VUELTA+(p-PASOS)%(PASOS-VUELTA);
 const seccEn=p=>{p=pasoReal(max(0,p));return SECC.findLast(s=>s.ini<=p)};
 
 const GAN={fiu:3,robot:6,rayo:4,gallina:4,pato:4,abejas:2.6,aplausos:5,grillos:3.5,palillos:4,zum:4,patin:1.6,cuerno:2.4,nooo:2.4,zombi:2.8,vaca:2.2,oia:2,moneda:1.8,miau:1.8,aspira:2.6,redoble:2,despertador:2.6,nivel:1.8,invisible:2,alien:2,helio:1.8,servo:2,rasca:3,bocina:1.8,crece:2,ovni:1.3,canon:.8,achis:.85,latido:.8}; // iguala el volumen de los efectos
+// segunda voz: la nota del acorde más cercana por debajo de la melodía (tercera, cuarta, sexta…)
+const segunda=(m,ac)=>{for(let x=m-3;x>m-12;x--)if(ac.some(a=>(a-x)%12===0))return x;return m-12};
 const M={ctx:null,paso:0,t0:0,estilo:'auto',batalla:false,son:true,reloj:0,datos:new Uint8Array(64),nivel:0,
  iniciar(){
   const c=this.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'});
@@ -212,7 +214,7 @@ const M={ctx:null,paso:0,t0:0,estilo:'auto',batalla:false,son:true,reloj:0,datos
  estiloEn(s){return this.batalla?'phonk':this.estilo==='auto'?s.e:this.estilo},
  tocar(P,t){
   const p=pasoReal(P),s=seccEn(P),q=p-s.ini,bar=floor(q/16),k=q%16,est=this.estiloEn(s),menor=est==='phonk';
-  const baja=m=>menor&&[4,9,11].includes(m%12)?m-1:m;
+  const baja=m=>menor&&[4,6,9,11].includes(m%12)?m-1:m;
   const ac=AC[s.a[bar]].map(m=>baja(m)+s.t),raiz=ac[0]>53?ac[0]-24:ac[0]-12,d=SPB/4,sub=s.n==='subida'||s.n==='intro';
   if(q===0){this.plato(t);if(s.drop){this.publico(t,1.6);this.jo(t,3)}}
   // redoble al final de cada sección
@@ -227,7 +229,7 @@ const M={ctx:null,paso:0,t0:0,estilo:'auto',batalla:false,son:true,reloj:0,datos
   }else if(est==='cumbia'){
    if(k===0||k===8)this.bombo(t,.9);if(k===4||k===12)this.palma(t,.2);
    if(k%4===0)this.guiro(t,.14,.11);else if(k%4>1)this.guiro(t,.05,.07);
-   if(k%4===0)this.cencerro(t,560,.07);if([6,7,14,15].includes(k))this.conga(t,k%2?300:220,.35);
+   if(k%4===0)this.cencerro(t,hz(67+s.t),.07);if([6,7,14,15].includes(k))this.conga(t,k%2?300:220,.35);
    if(k===0)this.bajo(t,raiz,d*3,.6);if(k===8)this.bajo(t,raiz+7,d*2,.55);if(k===12)this.bajo(t,raiz+12,d*2,.5);
    if(k%8===4||k%8===6)for(const m of ac)this.acorde(t,m+12,d*1.2,.055);
    if(bar%4===3&&(k===10||k===12||k===13))for(const m of ac)this.metal(t,m+12,d*1.4,.09);
@@ -244,7 +246,7 @@ const M={ctx:null,paso:0,t0:0,estilo:'auto',batalla:false,son:true,reloj:0,datos
   for(const e of s.ev[q%(s.c*16)]||[]){
    const m=baja(e.m)+s.t,L=e.d*SPB*.92;
    if(est==='fiesta'){this.sierra(t,m,L,.15);if(s.drop){this.voz(t,m+12,L,e.v,.22,1.35);this.metal(t,m,L*.7,.09)}else this.voz(t,m,L,e.v,.22,1.2)}
-   else if(est==='cumbia'){this.acorde(t,m,L,.12);this.acorde(t,m+4-(menor?1:0),L,.05);this.voz(t,m+12,L,e.v,.09,1.4);if(s.drop)this.metal(t,m,L*.8,.08)}
+   else if(est==='cumbia'){this.acorde(t,m,L,.12);this.acorde(t,segunda(m,ac),L,.06);this.voz(t,m+12,L,e.v,.09,1.4);if(s.drop)this.metal(t,m,L*.8,.08)}
    else if(est==='chip'){this.chip(t,m,L,.12);this.chip(t+d*.75,m+12,L*.5,.04)}
    else{this.cencerro(t,hz(m),.62,.3);this.cencerro(t+d*3,hz(m),.14,.2);if(e.d>=2)this.cencerro(t+SPB,hz(m),.36,.22)}
   }
